@@ -12121,10 +12121,11 @@ function _rjtGerarTabDet(c1, c2, cor, lbl1, lbl2, etapaIdx) {
     // Os 3 preços vêm da API (0.29.0); o melhor no modo "Na gôndola" é o da API.
     // Sem margem (09/12/2026, decisão do usuário): como no Simulador de hoje, só o PMZ; sem "Comparar por", escada e barra.
     var semMg = !temMargem();
-    var P = C.rtPrecos, modo = semMg ? 'pmz' : P.modo(), mn = P.melhor(cn, modo, r.melhor);
+    // 17/12/2026 (decisão do usuário): na tela o destaque é fixo (na gôndola; sem margem, PMZ); o "Comparar por" fica só no Apresentar
+    var P = C.rtPrecos, modo = semMg ? 'pmz' : 'gondola', mn = P.melhor(cn, modo, r.melhor);
     var rotuloPV = P.rotulo(modo, anoRes());
     var valorPV = function (c) { return P.valor(c, modo); };
-    $('rts-modo').innerHTML = '<div class="apr-linha">' + (semMg ? '' : P.seletorHTML('rts:comparar')) + '<button type="button" class="btn btn-g apr-btn" data-action="rts:apresentar">▶ Apresentar</button></div>';
+    $('rts-modo').innerHTML = '<div class="apr-linha">' + '<button type="button" class="btn btn-g apr-btn" data-action="rts:apresentar">▶ Apresentar</button></div>';
     $('rts-rc').innerHTML = C.cenarios.compBar(cn.map(function (c) { return { n: c.cenario, v: valorPV(c) }; }), mn, P.rotuloTexto(modo, anoRes()));
     $('rts-rk').innerHTML = cn.map(function (c, idx) {
       var cor = COR[c.cenario] || { p: 'var(--td-txt)' }, uid = 'rtsdet' + idx;
@@ -12178,9 +12179,8 @@ function _rjtGerarTabDet(c1, c2, cor, lbl1, lbl2, etapaIdx) {
     'rts:calcular': calcular,
     'rts:limpar': limpar,
     'rts:detalhes': detalhes,
-    'rts:comparar': function (el) { C.rtPrecos.definir(el.getAttribute('data-modo')); if (ultimoRes) renderizar(ultimoRes); },
-    'rts:apresentar': function () { if (ultimoRes) C.apresentacao.abrir(dadosApresentacao); },
-    'apr:rt-modo': function (el) { C.rtPrecos.definir(el.getAttribute('data-modo')); if (ultimoRes) renderizar(ultimoRes); C.apresentacao.atualizar(); }
+    'rts:apresentar': function () { if (ultimoRes) { C.rtPrecos.definir('gondola'); C.apresentacao.abrir(dadosApresentacao); } },
+    'apr:rt-modo': function (el) { C.rtPrecos.definir(el.getAttribute('data-modo')); C.apresentacao.atualizar(); }
   });
 
   C.modulos = C.modulos || {};
@@ -12873,14 +12873,13 @@ function _rjtGerarTabDet(c1, c2, cor, lbl1, lbl2, etapaIdx) {
 
     // Cards (16/12/2026, modelo aprovado): "Comparar por" como no Simulador RT; o modo define o número grande, o
     // melhor cenário, a diferença e a linha em destaque. Sem margem: só o PMZ (como no Simulador RT).
-    var P = C.rtPrecos, semMg = !(Number(r.entrada && r.entrada.margem) > 0), modo = semMg ? 'pmz' : P.modo();
+    var P = C.rtPrecos, semMg = !(Number(r.entrada && r.entrada.margem) > 0), modo = semMg ? 'pmz' : 'gondola';   // 17/12/2026: destaque fixo; sem "Comparar por" na tela
     var pvMix = Object.keys(COR).map(function (cen) {
       var a = P.valor(cenDe(r.resA, cen), modo), b = P.valor(cenDe(r.resB, cen), modo);
       return { n: cen, v: a != null && b != null ? Math.min(a, b) : (a != null ? a : b) };
     });
     var melhorCen = null, melhorV = Infinity;
     pvMix.forEach(function (x) { if (x.v != null && x.v < melhorV) { melhorV = x.v; melhorCen = x.n; } });
-    if (!semMg) { var sel = document.createElement('div'); sel.className = 'apr-linha'; sel.innerHTML = P.seletorHTML('rtc:comparar'); res.appendChild(sel); }
     var rc = document.createElement('div'); rc.className = 'rc';
     rc.innerHTML = C.cenarios.compBar(pvMix, melhorCen, P.rotuloTexto(modo, r.ano) + ' · melhor por cenário');
     res.appendChild(rc);
@@ -12953,7 +12952,6 @@ function _rjtGerarTabDet(c1, c2, cor, lbl1, lbl2, etapaIdx) {
     'rtc:calcular': calcular,
     'rtc:limpar': limpar,
     'rtc:etapas': etapas,
-    'rtc:comparar': function (el) { C.rtPrecos.definir(el.getAttribute('data-modo')); if (st.r) renderizar(st.r); },
     'rtc:abrir-rts': function (el) { abrirLado(el.getAttribute('data-lado')); }
   });
 
@@ -13462,8 +13460,7 @@ function _rjtGerarTabDet(c1, c2, cor, lbl1, lbl2, etapaIdx) {
 
     // Cards (16/12/2026, modelo aprovado): mesmo card do Comparativo RT (components/rt-ab.js) com Antigo | Novo |
     // Variação; no topo o preço novo no modo do "Comparar por" e a variação; linha "Repasse" (conta com os números da tela).
-    var P = C.rtPrecos, ent = Object.assign({}, st.corpo || {}, e), semMg = !(Number(ent.margem) > 0), modo = semMg ? 'pmz' : P.modo();
-    if (!semMg) { var sel = document.createElement('div'); sel.className = 'apr-linha'; sel.innerHTML = P.seletorHTML('rjr:comparar'); res.appendChild(sel); }
+    var P = C.rtPrecos, ent = Object.assign({}, st.corpo || {}, e), semMg = !(Number(ent.margem) > 0), modo = semMg ? 'pmz' : 'gondola';   // 17/12/2026: destaque fixo; sem "Comparar por" na tela
     var cardsWrap = document.createElement('div'); cardsWrap.className = 'cw rtab-cw';
     var rot = { c1: 'Antigo', c2: 'Novo', d: 'Variação', dc: 'Var.', t1: 'Preço antigo ' + fmt(ent.fob1), t2: 'Preço novo ' + fmt(ent.fob2), lado1: 'Preço antigo', lado2: 'Preço novo', ref: 'do antigo' };
     var botoes = '<button class="btn btn-g" style="padding:3px 10px;font-size:var(--fxs)" data-action="rjr:abrir-rts" data-preco="1">↗ Abrir Antigo no Simulador RT</button>' +
@@ -13531,7 +13528,6 @@ function _rjtGerarTabDet(c1, c2, cor, lbl1, lbl2, etapaIdx) {
     'rjr:calcular': calcular,
     'rjr:limpar': limpar,
     'rjr:etapas': etapas,
-    'rjr:comparar': function (el) { C.rtPrecos.definir(el.getAttribute('data-modo')); if (st.r) renderizar(st.r); },
     'rjr:abrir-rts': function (el) { abrirPreco(el.getAttribute('data-preco')); }
   });
 
